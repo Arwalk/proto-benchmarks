@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 : "${PROTOC:=protoc}"
 : "${PROTO_DIR:=$(cd ../../proto && pwd)}"
-: "${ZIG_PROTOBUF_REF:=8033e1eb3249a9e4d9b064d803504adddc2d89e1}"
+: "${ZIG_PROTOBUF_REF:=75c28f6b164f3c4bfa321e865c5a2a6a05856611}"
 PROTOC_ABS=$(realpath "$(command -v "$PROTOC")")
 PROTO_DIR_ABS=$(realpath "$PROTO_DIR")
 REPO=https://github.com/Arwalk/zig-protobuf

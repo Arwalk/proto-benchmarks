@@ -126,8 +126,8 @@ FROM toolchain AS bench
 WORKDIR /bench
 COPY . /bench
 ENV PROTOC=/usr/local/bin/protoc PROTOBUF_PREFIX=/usr/local PROTO_BENCH_IMAGE=proto-benchmarks
-# zig-protobuf commit under test (tag v7.0.0, Zig 0.17.1); pass --build-arg ZIG_PROTOBUF_REF=<sha-or-branch> to benchmark another one.
-ARG ZIG_PROTOBUF_REF=8033e1eb3249a9e4d9b064d803504adddc2d89e1
+# zig-protobuf commit under test (branch feature/encode-no-alloc after v7.0.0, Zig 0.17.1); pass --build-arg ZIG_PROTOBUF_REF=<sha-or-branch> to benchmark another one.
+ARG ZIG_PROTOBUF_REF=75c28f6b164f3c4bfa321e865c5a2a6a05856611
 ENV ZIG_PROTOBUF_REF=${ZIG_PROTOBUF_REF}
 # goose-protobuf commit under test (no release tag yet); --build-arg GOOSE_PROTOBUF_REF=<sha-or-branch> benchmarks another one.
 ARG GOOSE_PROTOBUF_REF=a9e99bb010eb6817d374de8e93666dc955eb8a01
