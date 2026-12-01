@@ -2,7 +2,7 @@
 """Generate the shared benchmark fixtures.
 
 Produces fixtures/<dataset>.bin (wire format) and fixtures/<dataset>.json
-(canonical ProtoJSON, compact) for the three datasets, using the official
+(canonical ProtoJSON, compact) for the five datasets, using the official
 Python protobuf runtime and a self-contained deterministic PRNG so the output
 is byte-for-byte reproducible on any machine.
 
@@ -129,7 +129,65 @@ def build_large(pb, rng: Rng):
     return m
 
 
-BUILDERS = {"small": (build_small, 0x5EED0001), "medium": (build_medium, 0x5EED0002), "large": (build_large, 0x5EED0003)}
+def nonzero_f32(rng: Rng) -> float:
+    # f32() can return 0.0, which proto3 does not encode: redraw so every field is on the wire.
+    while True:
+        v = rng.f32()
+        if v != 0.0:
+            return v
+
+
+def fill_vec3(v, rng: Rng):
+    v.x = nonzero_f32(rng)
+    v.y = nonzero_f32(rng)
+    v.z = nonzero_f32(rng)
+
+
+def fill_state(s, rng: Rng):
+    s.timestamp = 1_700_000_000_000 + rng.below(10_000_000_000)
+    fill_vec3(s.pose.position, rng)
+    q = s.pose.orientation
+    q.w = nonzero_f32(rng)
+    q.x = nonzero_f32(rng)
+    q.y = nonzero_f32(rng)
+    q.z = nonzero_f32(rng)
+    fill_vec3(s.twist.linear, rng)
+    fill_vec3(s.twist.angular, rng)
+
+
+def fill_frame(f, rng: Rng):
+    f.id = rng.range(1, 1_000_000)
+    fill_state(f.current, rng)
+    fill_state(f.previous, rng)
+    fill_state(f.predicted, rng)
+
+
+def build_nested(pb, rng: Rng):
+    # Every field non-zero and fixed-width, so the frame encodes to its maximum size.
+    m = pb.Frame()
+    fill_frame(m, rng)
+    return m
+
+
+def build_envelope(pb, rng: Rng):
+    m = pb.Envelope()
+    m.sequence = 1_700_000_000_000 + rng.below(10_000_000_000)
+    fill_frame(m.frame, rng)
+    return m
+
+
+BUILDERS = {
+    "small": (build_small, 0x5EED0001),
+    "medium": (build_medium, 0x5EED0002),
+    "large": (build_large, 0x5EED0003),
+    "nested": (build_nested, 0x5EED0004),
+    "envelope": (build_envelope, 0x5EED0005),
+}
+
+# Datasets whose every field is fixed-width and non-zero: their size is exact, and a smaller one
+# means a field was left at zero.
+EXACT_WIRE_SIZE = {"nested": 269, "envelope": 281}
+
 
 
 def main():
@@ -145,6 +203,8 @@ def main():
     for name, (builder, seed) in BUILDERS.items():
         msg = builder(pb, Rng(seed))
         wire = msg.SerializeToString(deterministic=True)
+        if name in EXACT_WIRE_SIZE:
+            assert len(wire) == EXACT_WIRE_SIZE[name], f"{name}: {len(wire)} bytes, expected {EXACT_WIRE_SIZE[name]}"
         js = json_format.MessageToJson(msg, indent=None, sort_keys=True)
         # Normalise to compact JSON regardless of runtime version.
         js = json.dumps(json.loads(js), separators=(",", ":"), ensure_ascii=False, sort_keys=True)
@@ -152,7 +212,7 @@ def main():
             f.write(wire)
         with open(os.path.join(args.out, f"{name}.json"), "w", encoding="utf-8") as f:
             f.write(js)
-        print(f"{name:7s} wire={len(wire):8d} bytes  json={len(js.encode()):8d} bytes")
+        print(f"{name:8s} wire={len(wire):8d} bytes  json={len(js.encode()):8d} bytes")
 
 
 if __name__ == "__main__":

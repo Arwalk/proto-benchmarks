@@ -19,7 +19,7 @@ def main():
         subprocess.check_call([sys.executable, os.path.join(HERE, "gen_fixtures.py"), "--gen", gen, "--out", tmp],
                               stdout=subprocess.DEVNULL)
         ok = True
-        for name in ("small", "medium", "large"):
+        for name in ("small", "medium", "large", "nested", "envelope"):
             for ext in ("bin", "json"):
                 a = os.path.join(ROOT, "fixtures", f"{name}.{ext}")
                 b = os.path.join(tmp, f"{name}.{ext}")
