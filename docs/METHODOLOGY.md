@@ -7,7 +7,7 @@ conditions. Where a library cannot do something, that is reported rather than ap
 
 ## What is measured
 
-Four operations, three datasets, every implementation:
+Four operations, five datasets, every implementation:
 
 | operation | input | output |
 |---|---|---|
@@ -21,6 +21,8 @@ Four operations, three datasets, every implementation:
 | `small` | flat scalars, one string ("RPC request") | 39 B | 126 B |
 | `medium` | nested messages, 40 repeated submessages, map<string,int64>, oneof, bytes ("business document") | 4.8 KB | 8.3 KB |
 | `large` | packed double/int32/sint64 arrays (20k/50k/30k), 5k + 10k submessages, map<int32,string>, 64 KiB blob ("telemetry batch") | 819 KB | 1.75 MB |
+| `nested` | `Frame`: three `State`s of fixed-width fields (fixed32/fixed64/float) nested four levels deep, every field non-zero so it encodes to its maximum size ("robot state / telemetry frame") | 269 B | 787 B |
+| `envelope` | `Envelope`: a fixed64 and the same kind of frame as a single 269 B submessage | 281 B | 826 B |
 
 The schema (`proto/bench.proto`) is proto3 without well-known types, extensions, groups or
 `optional`, because some of the libraries (nanopb, protobuf-c, protobuf-net) do not
@@ -130,6 +132,11 @@ Numbers are only meaningful if everyone did the same work. Three layers check th
 
 * Prefer the **medium** dataset for a general impression; `small` is dominated by per-call
   overhead (allocation, FFI, JIT inlining), `large` by raw packed-array throughput and memcpy.
+* `nested` and `envelope` show the cost of submessages themselves: small, deep messages of
+  fixed-width fields, where length prefixes and per-submessage allocation or object creation
+  dominate rather than the payload. `envelope` wraps the same frame in one more level, a submessage
+  above 256 bytes (zig-protobuf's threshold between a stack and a heap buffer for a nested message
+  when the output writer has no room).
 * Compare encode and decode separately; libraries are often asymmetric (zero-copy decoders,
   reflection-based JSON printers).
 * Look at the coefficient of variation: a `cv` above 5 % is shown in red and means the machine was

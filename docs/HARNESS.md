@@ -14,7 +14,8 @@ and `$BENCH_ROOT` (repository root) being exported by the root `run.sh`.
 ## Command line (identical for all harnesses)
 
 ```
---fixtures DIR        directory containing small|medium|large.{bin,json}     (required)
+--fixtures DIR        directory containing small|medium|large|nested|envelope.{bin,json}
+                                                                              (required)
 --out FILE            where to write the result JSON                          (required)
 --warmup-seconds F    minimum warm-up per dataset x operation   (default 3)
 --warmup-max-seconds F
@@ -22,7 +23,7 @@ and `$BENCH_ROOT` (repository root) being exported by the root `run.sh`.
                       --warmup-seconds when smaller)
 --round-seconds F     duration of one timed round                (default 1)
 --rounds N            number of timed rounds                     (default 10)
---datasets a,b        subset of small,medium,large               (default all)
+--datasets a,b        subset of small,medium,large,nested,envelope (default all)
 --ops a,b             subset of wire_encode,wire_decode,json_encode,json_decode (default all)
 --dump DIR            if given, write <dataset>.wire.bin and <dataset>.json produced by this
                       implementation into DIR (used by tools/validate_outputs.py)
@@ -36,7 +37,7 @@ The fixture message is decoded once up-front (`fixture_msg`) and the fixture JSO
 
 | op | one iteration is | result consumed by the black hole |
 |---|---|---|
-| `wire_decode` | `fixture.bin` bytes -> fully materialised message object, which is then released/dropped | one scalar of the message (e.g. `id`, `created_at`, length of `source`) |
+| `wire_decode` | `fixture.bin` bytes -> fully materialised message object, which is then released/dropped | one scalar of the message: `small` `id`, `medium` `created_at`, `large` length of `source`, `nested` `Frame.id`, `envelope` `Envelope.sequence` |
 | `wire_encode` | `fixture_msg` -> newly produced byte buffer | length of the buffer |
 | `json_decode` | `fixture.json` text (UTF-8 bytes or string, whatever is idiomatic) -> message object, released afterwards | one scalar of the message |
 | `json_encode` | `fixture_msg` -> JSON text | length of the text |

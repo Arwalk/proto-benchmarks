@@ -3,7 +3,7 @@
 A fair, reproducible benchmark of Protocol Buffers implementations across eleven languages, built to
 compare [zig-protobuf](https://github.com/Arwalk/zig-protobuf) with the popular implementations in
 Rust, C, C++, Java, Python, C#, JavaScript, Go, Swift and Goose. It measures wire encoding/decoding and
-canonical JSON (ProtoJSON) encoding/decoding on three shared datasets and renders everything into
+canonical JSON (ProtoJSON) encoding/decoding on five shared datasets and renders everything into
 one self-contained HTML report.
 
 * `docs/METHODOLOGY.md` — what is measured, how, and why it is fair.
