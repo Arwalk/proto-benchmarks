@@ -77,7 +77,7 @@ const Scratch = struct {
 /// Black hole: every iteration folds one scalar of its result into it.
 var sink: u64 = 0;
 
-const datasets_all = [_][]const u8{ "small", "medium", "large" };
+const datasets_all = [_][]const u8{ "small", "medium", "large", "nested", "envelope" };
 const ops_all = [_][]const u8{ "wire_encode", "wire_decode", "json_encode", "json_decode" };
 
 /// Canonical ProtoJSON: oneof members are flat fields of the parent object
@@ -105,7 +105,7 @@ const Args = struct {
     warmup_max_seconds: f64 = 15.0,
     round_seconds: f64 = 1.0,
     rounds: u32 = 10,
-    datasets: []const u8 = "small,medium,large",
+    datasets: []const u8 = "small,medium,large,nested,envelope",
     ops: []const u8 = "wire_encode,wire_decode,json_encode,json_decode",
     dump: ?[]const u8 = null,
 };
@@ -319,6 +319,12 @@ fn mediumScalar(m: *const pb.MediumMessage) u64 {
 fn largeScalar(m: *const pb.LargeMessage) u64 {
     return m.source.len;
 }
+fn nestedScalar(m: *const pb.Frame) u64 {
+    return m.id;
+}
+fn envelopeScalar(m: *const pb.Envelope) u64 {
+    return m.sequence;
+}
 
 fn encodeAlloc(msg: anytype) ![]u8 {
     var w: Io.Writer.Allocating = .init(gpa);
@@ -492,8 +498,12 @@ pub fn main(init: std.process.Init) !void {
             try runDataset(pb.SmallMessage, smallScalar, io, args, ds, ops.items, &out);
         } else if (std.mem.eql(u8, ds, "medium")) {
             try runDataset(pb.MediumMessage, mediumScalar, io, args, ds, ops.items, &out);
-        } else {
+        } else if (std.mem.eql(u8, ds, "large")) {
             try runDataset(pb.LargeMessage, largeScalar, io, args, ds, ops.items, &out);
+        } else if (std.mem.eql(u8, ds, "nested")) {
+            try runDataset(pb.Frame, nestedScalar, io, args, ds, ops.items, &out);
+        } else {
+            try runDataset(pb.Envelope, envelopeScalar, io, args, ds, ops.items, &out);
         }
     }
     try w.writeAll("\n ]\n}\n");

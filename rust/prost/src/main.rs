@@ -18,7 +18,7 @@ mod bench {
 
 const LANGUAGE: &str = "rust";
 const NAME: &str = "prost";
-const DATASETS: [&str; 3] = ["small", "medium", "large"];
+const DATASETS: [&str; 5] = ["small", "medium", "large", "nested", "envelope"];
 const OPS: [&str; 4] = ["wire_encode", "wire_decode", "json_encode", "json_decode"];
 
 /// Black hole: every iteration folds its result into this global so the
@@ -75,6 +75,8 @@ macro_rules! dataset {
 dataset!(Small, bench::SmallMessage, |m| m.id as u64);
 dataset!(Medium, bench::MediumMessage, |m| m.created_at as u64);
 dataset!(Large, bench::LargeMessage, |m| m.source.len() as u64);
+dataset!(Nested, bench::Frame, |m| m.id as u64);
+dataset!(EnvelopeDs, bench::Envelope, |m| m.sequence);
 
 // ---------------------------------------------------------------------------
 // CLI
@@ -365,6 +367,8 @@ fn main() {
             "small" => run_dataset::<Small>(ds, &args, &mut results),
             "medium" => run_dataset::<Medium>(ds, &args, &mut results),
             "large" => run_dataset::<Large>(ds, &args, &mut results),
+            "nested" => run_dataset::<Nested>(ds, &args, &mut results),
+            "envelope" => run_dataset::<EnvelopeDs>(ds, &args, &mut results),
             _ => unreachable!(),
         }
     }

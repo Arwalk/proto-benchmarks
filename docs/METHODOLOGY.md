@@ -145,7 +145,7 @@ Numbers are only meaningful if everyone did the same work. Three layers check th
 * `json_bytes` differs between implementations for legitimate reasons, all disclosed in the notes:
   C#, Python and rust-protobuf emit a space after `:` and `,` (about 10 % more bytes); zig-protobuf
   and both JavaScript libraries print 32-bit `float` fields as the exact double value
-  (`575.219970703125` instead of `575.22`), which inflates `large` to 2.07 MB against 1.75 MB;
+  (`575.219970703125` instead of `575.22`), which inflates `large` to 2.07 MB against 1.75 MB and `nested` to 1212 B against 787 B;
   protojson adds a per-binary random choice of whitespace. All of them parse back to the identical
   message (cross-validation checks it) and MB/s uses the fixture size, so throughput stays comparable;
   but a library that writes more bytes per `json_encode` really does more work, and that is its cost.

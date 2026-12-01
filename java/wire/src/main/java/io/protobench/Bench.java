@@ -3,6 +3,8 @@ package io.protobench;
 import com.squareup.moshi.JsonAdapter;
 import com.squareup.moshi.Moshi;
 import com.squareup.wire.WireJsonAdapterFactory;
+import io.protobench.bench.Envelope;
+import io.protobench.bench.Frame;
 import io.protobench.bench.LargeMessage;
 import io.protobench.bench.MediumMessage;
 import io.protobench.bench.SmallMessage;
@@ -16,6 +18,8 @@ public final class Bench extends Harness {
     static final JsonAdapter<SmallMessage> SMALL_JSON = MOSHI.adapter(SmallMessage.class);
     static final JsonAdapter<MediumMessage> MEDIUM_JSON = MOSHI.adapter(MediumMessage.class);
     static final JsonAdapter<LargeMessage> LARGE_JSON = MOSHI.adapter(LargeMessage.class);
+    static final JsonAdapter<Frame> NESTED_JSON = MOSHI.adapter(Frame.class);
+    static final JsonAdapter<Envelope> ENVELOPE_JSON = MOSHI.adapter(Envelope.class);
 
     @Override protected String language() { return "java"; }
     @Override protected String name() { return "wire"; }
@@ -40,6 +44,8 @@ public final class Bench extends Harness {
             case "small" -> new Small();
             case "medium" -> new Medium();
             case "large" -> new Large();
+            case "nested" -> new Nested();
+            case "envelope" -> new EnvelopeDs();
             default -> throw new IllegalArgumentException(name);
         };
     }
@@ -105,6 +111,48 @@ public final class Bench extends Harness {
             for (int i = 0; i < n; i++) sink ^= scalar(jsonDecode(text));
         }
         @Override public void jsonEncodeLoop(LargeMessage msg, int n) {
+            for (int i = 0; i < n; i++) sink ^= jsonEncode(msg).length();
+        }
+    }
+
+    static final class Nested extends Dataset<Frame> {
+        @Override public Frame wireDecode(byte[] data) throws Exception { return Frame.ADAPTER.decode(data); }
+        @Override public byte[] wireEncode(Frame msg) { return Frame.ADAPTER.encode(msg); }
+        @Override public Frame jsonDecode(String text) throws Exception { return NESTED_JSON.fromJson(text); }
+        @Override public String jsonEncode(Frame msg) { return NESTED_JSON.toJson(msg); }
+        @Override public long scalar(Frame msg) { return msg.id; }
+
+        @Override public void wireDecodeLoop(byte[] data, int n) throws Exception {
+            for (int i = 0; i < n; i++) sink ^= scalar(wireDecode(data));
+        }
+        @Override public void wireEncodeLoop(Frame msg, int n) {
+            for (int i = 0; i < n; i++) sink ^= wireEncode(msg).length;
+        }
+        @Override public void jsonDecodeLoop(String text, int n) throws Exception {
+            for (int i = 0; i < n; i++) sink ^= scalar(jsonDecode(text));
+        }
+        @Override public void jsonEncodeLoop(Frame msg, int n) {
+            for (int i = 0; i < n; i++) sink ^= jsonEncode(msg).length();
+        }
+    }
+
+    static final class EnvelopeDs extends Dataset<Envelope> {
+        @Override public Envelope wireDecode(byte[] data) throws Exception { return Envelope.ADAPTER.decode(data); }
+        @Override public byte[] wireEncode(Envelope msg) { return Envelope.ADAPTER.encode(msg); }
+        @Override public Envelope jsonDecode(String text) throws Exception { return ENVELOPE_JSON.fromJson(text); }
+        @Override public String jsonEncode(Envelope msg) { return ENVELOPE_JSON.toJson(msg); }
+        @Override public long scalar(Envelope msg) { return msg.sequence; }
+
+        @Override public void wireDecodeLoop(byte[] data, int n) throws Exception {
+            for (int i = 0; i < n; i++) sink ^= scalar(wireDecode(data));
+        }
+        @Override public void wireEncodeLoop(Envelope msg, int n) {
+            for (int i = 0; i < n; i++) sink ^= wireEncode(msg).length;
+        }
+        @Override public void jsonDecodeLoop(String text, int n) throws Exception {
+            for (int i = 0; i < n; i++) sink ^= scalar(jsonDecode(text));
+        }
+        @Override public void jsonEncodeLoop(Envelope msg, int n) {
             for (int i = 0; i < n; i++) sink ^= jsonEncode(msg).length();
         }
     }

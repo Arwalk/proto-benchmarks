@@ -4,24 +4,31 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { fromBinary, toBinary, fromJsonString, toJsonString } from "@bufbuild/protobuf";
-import { SmallMessageSchema, MediumMessageSchema, LargeMessageSchema } from "./gen/bench_pb.js";
+import {
+  SmallMessageSchema, MediumMessageSchema, LargeMessageSchema, FrameSchema, EnvelopeSchema,
+} from "./gen/bench_pb.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 const LANGUAGE = "javascript";
 const NAME = "protobuf-es";
-const DATASETS = ["small", "medium", "large"];
+const DATASETS = ["small", "medium", "large", "nested", "envelope"];
 const OPS = ["wire_encode", "wire_decode", "json_encode", "json_decode"];
 
 // Black hole: every iteration xors one Number into it; printed once at the end.
 let sink = 0;
 
-const SCHEMA = { small: SmallMessageSchema, medium: MediumMessageSchema, large: LargeMessageSchema };
+const SCHEMA = {
+  small: SmallMessageSchema, medium: MediumMessageSchema, large: LargeMessageSchema,
+  nested: FrameSchema, envelope: EnvelopeSchema,
+};
 // 64-bit fields are bigint; fold the low 32 bits.
 const SCALAR = {
   small: (m) => m.id,
   medium: (m) => Number(BigInt.asUintN(32, m.createdAt)),
   large: (m) => m.source.length,
+  nested: (m) => m.id,
+  envelope: (m) => Number(BigInt.asUintN(32, m.sequence)),
 };
 
 function parseArgs(argv) {

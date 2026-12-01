@@ -19,7 +19,7 @@ public abstract class Harness {
     /** Black hole: every timed iteration folds one scalar into it (xor). Printed once at the end. */
     public static volatile long sink;
 
-    static final List<String> DATASETS = List.of("small", "medium", "large");
+    static final List<String> DATASETS = List.of("small", "medium", "large", "nested", "envelope");
     static final List<String> OPS = List.of("wire_encode", "wire_decode", "json_encode", "json_decode");
 
     /** One fixture type. The *Loop methods are the timed inner loops (n iterations each). */

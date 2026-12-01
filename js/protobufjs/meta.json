@@ -11,6 +11,6 @@
     "64-bit integers are Long objects (the `long` package is a dependency of protobufjs 8); the black hole folds the low 32 bits of created_at.",
     "Map entries are emitted in JavaScript object-key order (integer-like keys ascending), so wire_bytes_match can be false for the datasets with maps while wire_size_match holds.",
     "pbjs was run with --no-verify --no-delimited --no-typeurl only to trim unused generated helpers; the encode/decode code is unchanged.",
-    "float (32-bit) fields are serialised by JSON.stringify as the exact double value of the float32 (e.g. 575.22 -> 575.219970703125), as both JavaScript libraries do; the values round-trip exactly but json_bytes for the large dataset is ~18% larger than the shortest-repr output of the Go/Python harnesses."
+    "float (32-bit) fields are serialised by JSON.stringify as the exact double value of the float32 (e.g. 575.22 -> 575.219970703125), as both JavaScript libraries do; the values round-trip exactly but json_bytes for the large dataset is ~18% larger than the shortest-repr output of the Go/Python harnesses, and 1212/1254 against 787/826 for nested/envelope, whose fields are mostly floats."
   ]
 }

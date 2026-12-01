@@ -105,6 +105,8 @@ typedef struct {
 WRAP(Bench__SmallMessage, bench__small_message)
 WRAP(Bench__MediumMessage, bench__medium_message)
 WRAP(Bench__LargeMessage, bench__large_message)
+WRAP(Bench__Frame, bench__frame)
+WRAP(Bench__Envelope, bench__envelope)
 
 static uint64_t small_scalar(const void *m) { return (uint64_t)(int64_t)((const Bench__SmallMessage *)m)->id; }
 static uint64_t medium_scalar(const void *m) { return (uint64_t)((const Bench__MediumMessage *)m)->created_at; }
@@ -112,6 +114,8 @@ static uint64_t large_scalar(const void *m) {
     const char *s = ((const Bench__LargeMessage *)m)->source;
     return s ? (uint64_t)strlen(s) : 0;
 }
+static uint64_t nested_scalar(const void *m) { return (uint64_t)((const Bench__Frame *)m)->id; }
+static uint64_t envelope_scalar(const void *m) { return (uint64_t)((const Bench__Envelope *)m)->sequence; }
 
 static const type_ops TYPES[] = {
     {"small", bench__small_message_unpack_w, bench__small_message_free_w,
@@ -120,8 +124,12 @@ static const type_ops TYPES[] = {
      bench__medium_message_size_w, bench__medium_message_pack_w, medium_scalar},
     {"large", bench__large_message_unpack_w, bench__large_message_free_w,
      bench__large_message_size_w, bench__large_message_pack_w, large_scalar},
+    {"nested", bench__frame_unpack_w, bench__frame_free_w,
+     bench__frame_size_w, bench__frame_pack_w, nested_scalar},
+    {"envelope", bench__envelope_unpack_w, bench__envelope_free_w,
+     bench__envelope_size_w, bench__envelope_pack_w, envelope_scalar},
 };
-#define NDATASETS 3
+#define NDATASETS 5
 
 static const char *const OPS[] = {"wire_encode", "wire_decode", "json_encode", "json_decode"};
 #define NOPS 4
@@ -246,7 +254,7 @@ static void usage_error(const char *msg, const char *arg) {
 }
 
 static args_t parse_args(int argc, char **argv) {
-    args_t a = {NULL, NULL, 3.0, 15.0, 1.0, 10, "small,medium,large",
+    args_t a = {NULL, NULL, 3.0, 15.0, 1.0, 10, "small,medium,large,nested,envelope",
                 "wire_encode,wire_decode,json_encode,json_decode", NULL};
     for (int i = 1; i < argc; i++) {
         const char *k = argv[i];

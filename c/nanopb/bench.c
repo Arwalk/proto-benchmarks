@@ -91,11 +91,14 @@ static void json_escape(FILE *f, const char *s) {
 }
 
 /* ---------------------------------------------------------------- datasets / types */
-/* Storage large enough for any of the three top-level message structs. */
+/* Storage large enough for any of the top-level message structs. Frame and Envelope have no
+ * string/bytes/repeated field, so their submessages are embedded statically (with has_ flags). */
 typedef union {
     bench_SmallMessage small;
     bench_MediumMessage medium;
     bench_LargeMessage large;
+    bench_Frame nested;
+    bench_Envelope envelope;
 } any_msg;
 
 typedef struct {
@@ -107,13 +110,17 @@ typedef struct {
 static uint64_t small_scalar(const any_msg *m) { return (uint64_t)(int64_t)m->small.id; }
 static uint64_t medium_scalar(const any_msg *m) { return (uint64_t)m->medium.created_at; }
 static uint64_t large_scalar(const any_msg *m) { return m->large.source ? (uint64_t)strlen(m->large.source) : 0; }
+static uint64_t nested_scalar(const any_msg *m) { return (uint64_t)m->nested.id; }
+static uint64_t envelope_scalar(const any_msg *m) { return (uint64_t)m->envelope.sequence; }
 
 static const type_ops TYPES[] = {
     {"small", bench_SmallMessage_fields, small_scalar},
     {"medium", bench_MediumMessage_fields, medium_scalar},
     {"large", bench_LargeMessage_fields, large_scalar},
+    {"nested", bench_Frame_fields, nested_scalar},
+    {"envelope", bench_Envelope_fields, envelope_scalar},
 };
-#define NDATASETS 3
+#define NDATASETS 5
 
 static const char *const OPS[] = {"wire_encode", "wire_decode", "json_encode", "json_decode"};
 #define NOPS 4
@@ -254,7 +261,7 @@ static void usage_error(const char *msg, const char *arg) {
 }
 
 static args_t parse_args(int argc, char **argv) {
-    args_t a = {NULL, NULL, 3.0, 15.0, 1.0, 10, "small,medium,large",
+    args_t a = {NULL, NULL, 3.0, 15.0, 1.0, 10, "small,medium,large,nested,envelope",
                 "wire_encode,wire_decode,json_encode,json_decode", NULL};
     for (int i = 1; i < argc; i++) {
         const char *k = argv[i];

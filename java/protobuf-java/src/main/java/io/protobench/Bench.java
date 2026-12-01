@@ -2,6 +2,8 @@ package io.protobench;
 
 import com.google.protobuf.RuntimeVersion;
 import com.google.protobuf.util.JsonFormat;
+import io.protobench.bench.Envelope;
+import io.protobench.bench.Frame;
 import io.protobench.bench.LargeMessage;
 import io.protobench.bench.MediumMessage;
 import io.protobench.bench.SmallMessage;
@@ -36,6 +38,8 @@ public final class Bench extends Harness {
             case "small" -> new Small();
             case "medium" -> new Medium();
             case "large" -> new Large();
+            case "nested" -> new Nested();
+            case "envelope" -> new EnvelopeDs();
             default -> throw new IllegalArgumentException(name);
         };
     }
@@ -113,6 +117,56 @@ public final class Bench extends Harness {
             for (int i = 0; i < n; i++) sink ^= scalar(jsonDecode(text));
         }
         @Override public void jsonEncodeLoop(LargeMessage msg, int n) throws Exception {
+            for (int i = 0; i < n; i++) sink ^= jsonEncode(msg).length();
+        }
+    }
+
+    static final class Nested extends Dataset<Frame> {
+        @Override public Frame wireDecode(byte[] data) throws Exception { return Frame.parseFrom(data); }
+        @Override public byte[] wireEncode(Frame msg) { return msg.toByteArray(); }
+        @Override public Frame jsonDecode(String text) throws Exception {
+            Frame.Builder b = Frame.newBuilder();
+            PARSER.merge(text, b);
+            return b.build();
+        }
+        @Override public String jsonEncode(Frame msg) throws Exception { return PRINTER.print(msg); }
+        @Override public long scalar(Frame msg) { return msg.getId(); }
+
+        @Override public void wireDecodeLoop(byte[] data, int n) throws Exception {
+            for (int i = 0; i < n; i++) sink ^= scalar(wireDecode(data));
+        }
+        @Override public void wireEncodeLoop(Frame msg, int n) {
+            for (int i = 0; i < n; i++) sink ^= wireEncode(msg).length;
+        }
+        @Override public void jsonDecodeLoop(String text, int n) throws Exception {
+            for (int i = 0; i < n; i++) sink ^= scalar(jsonDecode(text));
+        }
+        @Override public void jsonEncodeLoop(Frame msg, int n) throws Exception {
+            for (int i = 0; i < n; i++) sink ^= jsonEncode(msg).length();
+        }
+    }
+
+    static final class EnvelopeDs extends Dataset<Envelope> {
+        @Override public Envelope wireDecode(byte[] data) throws Exception { return Envelope.parseFrom(data); }
+        @Override public byte[] wireEncode(Envelope msg) { return msg.toByteArray(); }
+        @Override public Envelope jsonDecode(String text) throws Exception {
+            Envelope.Builder b = Envelope.newBuilder();
+            PARSER.merge(text, b);
+            return b.build();
+        }
+        @Override public String jsonEncode(Envelope msg) throws Exception { return PRINTER.print(msg); }
+        @Override public long scalar(Envelope msg) { return msg.getSequence(); }
+
+        @Override public void wireDecodeLoop(byte[] data, int n) throws Exception {
+            for (int i = 0; i < n; i++) sink ^= scalar(wireDecode(data));
+        }
+        @Override public void wireEncodeLoop(Envelope msg, int n) {
+            for (int i = 0; i < n; i++) sink ^= wireEncode(msg).length;
+        }
+        @Override public void jsonDecodeLoop(String text, int n) throws Exception {
+            for (int i = 0; i < n; i++) sink ^= scalar(jsonDecode(text));
+        }
+        @Override public void jsonEncodeLoop(Envelope msg, int n) throws Exception {
             for (int i = 0; i < n; i++) sink ^= jsonEncode(msg).length();
         }
     }

@@ -75,7 +75,7 @@ namespace ProtoBench
 
     static class Harness
     {
-        public static readonly string[] DATASETS = { "small", "medium", "large" };
+        public static readonly string[] DATASETS = { "small", "medium", "large", "nested", "envelope" };
         public static readonly string[] OPS = { "wire_encode", "wire_decode", "json_encode", "json_decode" };
 
         public const string Language = "csharp";
@@ -89,6 +89,8 @@ namespace ProtoBench
             ["small"] = new Ops<SmallMessage>(SmallMessage.Parser, m => m.Id),
             ["medium"] = new Ops<MediumMessage>(MediumMessage.Parser, m => m.CreatedAt),
             ["large"] = new Ops<LargeMessage>(LargeMessage.Parser, m => m.Source.Length),
+            ["nested"] = new Ops<Frame>(Frame.Parser, m => m.Id),
+            ["envelope"] = new Ops<Envelope>(Envelope.Parser, m => unchecked((long)m.Sequence)),
         };
 
         static string? Unsupported(string op) => null;

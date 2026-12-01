@@ -12,7 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 
 const LANGUAGE = "javascript";
 const NAME = "protobufjs";
-const DATASETS = ["small", "medium", "large"];
+const DATASETS = ["small", "medium", "large", "nested", "envelope"];
 const OPS = ["wire_encode", "wire_decode", "json_encode", "json_decode"];
 
 // Black hole: every iteration xors one Number into it; printed once at the end.
@@ -22,17 +22,24 @@ let sink = 0;
 // needed only by the ProtoJSON extension, which has no static-module codegen.
 const root = protobuf.Root.fromJSON(JSON.parse(fs.readFileSync(path.join(here, "gen", "bench.json"), "utf8")));
 
-const STATIC = { small: bench.SmallMessage, medium: bench.MediumMessage, large: bench.LargeMessage };
+const STATIC = {
+  small: bench.SmallMessage, medium: bench.MediumMessage, large: bench.LargeMessage,
+  nested: bench.Frame, envelope: bench.Envelope,
+};
 const REFLECTED = {
   small: root.lookupType("bench.SmallMessage"),
   medium: root.lookupType("bench.MediumMessage"),
   large: root.lookupType("bench.LargeMessage"),
+  nested: root.lookupType("bench.Frame"),
+  envelope: root.lookupType("bench.Envelope"),
 };
 // 64-bit fields are Long objects; fold the low 32 bits.
 const SCALAR = {
   small: (m) => m.id,
   medium: (m) => (typeof m.createdAt === "number" ? m.createdAt : m.createdAt.low),
   large: (m) => m.source.length,
+  nested: (m) => m.id,
+  envelope: (m) => (typeof m.sequence === "number" ? m.sequence : m.sequence.low),
 };
 
 function parseArgs(argv) {

@@ -26,7 +26,7 @@ const (
 	libraryModule   = "google.golang.org/protobuf"
 )
 
-var allDatasets = []string{"small", "medium", "large"}
+var allDatasets = []string{"small", "medium", "large", "nested", "envelope"}
 var allOps = []string{"wire_encode", "wire_decode", "json_encode", "json_decode"}
 
 // Black hole: every iteration folds one scalar into it; printed once at the end.
@@ -163,6 +163,42 @@ func opsFor(ds string, wire []byte) (dsOps, proto.Message) {
 			return uint64(len(m.GetSource()))
 		}
 		return o, fm
+	case "nested":
+		o.decodeMsg = func(b []byte) (proto.Message, error) { m := &bench.Frame{}; return m, proto.Unmarshal(b, m) }
+		o.jsonDecMsg = func(b []byte) (proto.Message, error) { m := &bench.Frame{}; return m, protojson.Unmarshal(b, m) }
+		fm := &bench.Frame{}
+		must(proto.Unmarshal(wire, fm))
+		o.wireDecode = func(b []byte) uint64 {
+			m := &bench.Frame{}
+			must(proto.Unmarshal(b, m))
+			return uint64(m.GetId())
+		}
+		o.wireEncode = func() []byte { b, err := proto.Marshal(fm); must(err); return b }
+		o.jsonEncode = func() []byte { b, err := protojson.Marshal(fm); must(err); return b }
+		o.jsonDecode = func(b []byte) uint64 {
+			m := &bench.Frame{}
+			must(protojson.Unmarshal(b, m))
+			return uint64(m.GetId())
+		}
+		return o, fm
+	case "envelope":
+		o.decodeMsg = func(b []byte) (proto.Message, error) { m := &bench.Envelope{}; return m, proto.Unmarshal(b, m) }
+		o.jsonDecMsg = func(b []byte) (proto.Message, error) { m := &bench.Envelope{}; return m, protojson.Unmarshal(b, m) }
+		fm := &bench.Envelope{}
+		must(proto.Unmarshal(wire, fm))
+		o.wireDecode = func(b []byte) uint64 {
+			m := &bench.Envelope{}
+			must(proto.Unmarshal(b, m))
+			return m.GetSequence()
+		}
+		o.wireEncode = func() []byte { b, err := proto.Marshal(fm); must(err); return b }
+		o.jsonEncode = func() []byte { b, err := protojson.Marshal(fm); must(err); return b }
+		o.jsonDecode = func(b []byte) uint64 {
+			m := &bench.Envelope{}
+			must(protojson.Unmarshal(b, m))
+			return m.GetSequence()
+		}
+		return o, fm
 	}
 	fmt.Fprintln(os.Stderr, "unknown dataset", ds)
 	os.Exit(2)
@@ -284,13 +320,13 @@ func libraryVersion() string {
 
 func main() {
 	fs := flag.NewFlagSet("bench", flag.ExitOnError)
-	fixtures := fs.String("fixtures", "", "directory containing small|medium|large.{bin,json} (required)")
+	fixtures := fs.String("fixtures", "", "directory containing small|medium|large|nested|envelope.{bin,json} (required)")
 	out := fs.String("out", "", "where to write the result JSON (required)")
 	warmup := fs.Float64("warmup-seconds", 3, "minimum warm-up duration per dataset x operation")
 	warmupMax := fs.Float64("warmup-max-seconds", 15, "maximum warm-up duration per dataset x operation (stops earlier once the rate is steady)")
 	roundS := fs.Float64("round-seconds", 1, "duration of one timed round")
 	rounds := fs.Int("rounds", 10, "number of timed rounds")
-	datasetsArg := fs.String("datasets", strings.Join(allDatasets, ","), "subset of small,medium,large")
+	datasetsArg := fs.String("datasets", strings.Join(allDatasets, ","), "subset of small,medium,large,nested,envelope")
 	opsArg := fs.String("ops", strings.Join(allOps, ","), "subset of wire_encode,wire_decode,json_encode,json_decode")
 	dump := fs.String("dump", "", "write <dataset>.wire.bin and <dataset>.json into DIR")
 	must(fs.Parse(os.Args[1:]))

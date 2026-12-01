@@ -9,7 +9,7 @@ import SwiftProtobuf
 /// Black hole: every iteration folds one scalar of its result into it.
 var sink: UInt64 = 0
 
-let datasetsAll = ["small", "medium", "large"]
+let datasetsAll = ["small", "medium", "large", "nested", "envelope"]
 let opsAll = ["wire_encode", "wire_decode", "json_encode", "json_decode"]
 
 @inline(__always) func nowNs() -> UInt64 {
@@ -236,6 +236,10 @@ for ds in args.datasets {
         try runDataset(Bench_SmallMessage.self, name: ds, args: args, scalar: { UInt64(bitPattern: Int64($0.id)) }, results: &results)
     case "medium":
         try runDataset(Bench_MediumMessage.self, name: ds, args: args, scalar: { UInt64(bitPattern: $0.createdAt) }, results: &results)
+    case "nested":
+        try runDataset(Bench_Frame.self, name: ds, args: args, scalar: { UInt64($0.id) }, results: &results)
+    case "envelope":
+        try runDataset(Bench_Envelope.self, name: ds, args: args, scalar: { $0.sequence }, results: &results)
     default:
         try runDataset(Bench_LargeMessage.self, name: ds, args: args, scalar: { UInt64($0.source.utf8.count) }, results: &results)
     }

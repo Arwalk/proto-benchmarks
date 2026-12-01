@@ -104,6 +104,8 @@ struct op_ctx {
 inline uint64_t scalar_of(const bench::SmallMessage &m) { return static_cast<uint64_t>(static_cast<int64_t>(m.id())); }
 inline uint64_t scalar_of(const bench::MediumMessage &m) { return static_cast<uint64_t>(m.created_at()); }
 inline uint64_t scalar_of(const bench::LargeMessage &m) { return static_cast<uint64_t>(m.source().size()); }
+inline uint64_t scalar_of(const bench::Frame &m) { return static_cast<uint64_t>(m.id()); }
+inline uint64_t scalar_of(const bench::Envelope &m) { return static_cast<uint64_t>(m.sequence()); }
 
 template <class M>
 struct Ops {
@@ -150,8 +152,10 @@ const type_ops TYPES[] = {
     make_type<bench::SmallMessage>("small"),
     make_type<bench::MediumMessage>("medium"),
     make_type<bench::LargeMessage>("large"),
+    make_type<bench::Frame>("nested"),
+    make_type<bench::Envelope>("envelope"),
 };
-constexpr int NDATASETS = 3;
+constexpr int NDATASETS = 5;
 
 const char *const OPS[] = {"wire_encode", "wire_decode", "json_encode", "json_decode"};
 constexpr int NOPS = 4;
@@ -235,7 +239,7 @@ struct args_t {
     double warmup_max_seconds = 15.0;
     double round_seconds = 1.0;
     int rounds = 10;
-    std::string datasets = "small,medium,large";
+    std::string datasets = "small,medium,large,nested,envelope";
     std::string ops = "wire_encode,wire_decode,json_encode,json_decode";
     std::string dump;
     bool have_dump = false;

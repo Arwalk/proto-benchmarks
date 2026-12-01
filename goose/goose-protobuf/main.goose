@@ -256,10 +256,64 @@ fn run_large(ds: const u8[:], wire: const u8[:]) {
     bench::LargeMessage_clear(fixture);
 }
 
+fn run_nested(ds: const u8[:], wire: const u8[:]) {
+    var fixture = bench::Frame { .. };
+    check(bench::Frame_decode(wire, fixture));
+    var reenc: u8[>..] = [];
+    bench::Frame_encode(fixture, reenc);
+    validate(ds, wire, reenc);
+    for op in ops {
+        if op == "wire_decode" {
+            measure(ds, op, wire.len) {
+                var m = bench::Frame { .. };
+                check(bench::Frame_decode(wire, m));
+                sink ^= m.id as! u64;
+                bench::Frame_clear(m);
+            };
+        } else if op == "wire_encode" {
+            measure(ds, op, wire.len) {
+                var out: u8[>..] = [];
+                bench::Frame_encode(fixture, out);
+                sink ^= out.len as! u64;
+            };
+        } else {
+            unsupported(ds, op, NO_JSON);
+        }
+    }
+    bench::Frame_clear(fixture);
+}
+
+fn run_envelope(ds: const u8[:], wire: const u8[:]) {
+    var fixture = bench::Envelope { .. };
+    check(bench::Envelope_decode(wire, fixture));
+    var reenc: u8[>..] = [];
+    bench::Envelope_encode(fixture, reenc);
+    validate(ds, wire, reenc);
+    for op in ops {
+        if op == "wire_decode" {
+            measure(ds, op, wire.len) {
+                var m = bench::Envelope { .. };
+                check(bench::Envelope_decode(wire, m));
+                sink ^= m.sequence as! u64;
+                bench::Envelope_clear(m);
+            };
+        } else if op == "wire_encode" {
+            measure(ds, op, wire.len) {
+                var out: u8[>..] = [];
+                bench::Envelope_encode(fixture, out);
+                sink ^= out.len as! u64;
+            };
+        } else {
+            unsupported(ds, op, NO_JSON);
+        }
+    }
+    bench::Envelope_clear(fixture);
+}
+
 fn main() {
     let argv = args();
     var out_path: const u8[:] = "";
-    var datasets_arg: const u8[:] = "small,medium,large";
+    var datasets_arg: const u8[:] = "small,medium,large,nested,envelope";
     var ops_arg: const u8[:] = "wire_encode,wire_decode,json_encode,json_decode";
     var i: i64 = 1;
     while i < argv.len {
@@ -284,7 +338,7 @@ fn main() {
     }
     if fixtures.len == 0 { die("--fixtures is required"); }
     if out_path.len == 0 { die("--out is required"); }
-    let datasets = parse_list(datasets_arg, ["small", "medium", "large"], "dataset");
+    let datasets = parse_list(datasets_arg, ["small", "medium", "large", "nested", "envelope"], "dataset");
     ops = parse_list(ops_arg, ["wire_encode", "wire_decode", "json_encode", "json_decode"], "op");
 
     doc.append(str("{\n \"schema_version\": 1,\n \"harness\": {\"language\": \"goose\", \"name\": \"goose-protobuf\", \"runtime\": \"",
@@ -294,7 +348,9 @@ fn main() {
         read_or_die(str(fixtures, "/", ds, ".bin"), wire);
         if ds == "small" { run_small(ds, wire); }
         else if ds == "medium" { run_medium(ds, wire); }
-        else { run_large(ds, wire); }
+        else if ds == "large" { run_large(ds, wire); }
+        else if ds == "nested" { run_nested(ds, wire); }
+        else { run_envelope(ds, wire); }
     }
     doc.append("\n ]\n}\n");
     write_or_die(out_path, doc);
