@@ -12,8 +12,10 @@ from google.protobuf import json_format  # noqa: E402
 from google.protobuf.internal import api_implementation  # noqa: E402
 import pyharness  # noqa: E402
 
-TYPES = {"small": pb.SmallMessage, "medium": pb.MediumMessage, "large": pb.LargeMessage}
-SCALAR = {"small": lambda m: m.id, "medium": lambda m: m.created_at, "large": lambda m: len(m.source)}
+TYPES = {"small": pb.SmallMessage, "medium": pb.MediumMessage, "large": pb.LargeMessage,
+         "nested": pb.Frame, "envelope": pb.Envelope}
+SCALAR = {"small": lambda m: m.id, "medium": lambda m: m.created_at, "large": lambda m: len(m.source),
+          "nested": lambda m: m.id, "envelope": lambda m: m.sequence}
 
 
 class Impl(pyharness.Implementation):

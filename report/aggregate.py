@@ -20,7 +20,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SCHEMA_PATH = os.path.join(ROOT, "schema", "benchmark-result.schema.json")
-DATASETS = ["small", "medium", "large"]
+DATASETS = ["small", "medium", "large", "nested", "envelope"]
 OPS = ["wire_encode", "wire_decode", "json_encode", "json_decode"]
 
 

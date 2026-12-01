@@ -9,7 +9,7 @@ import os
 import sys
 import time
 
-DATASETS = ["small", "medium", "large"]
+DATASETS = ["small", "medium", "large", "nested", "envelope"]
 OPS = ["wire_encode", "wire_decode", "json_encode", "json_decode"]
 
 WARMUP_PROBE_NS = 500_000_000  # length of one warm-up probe (throughput sample)

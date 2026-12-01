@@ -25,7 +25,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-DATASETS = ("small", "medium", "large")
+DATASETS = ("small", "medium", "large", "nested", "envelope")
 MAX_PROBLEMS = 20
 
 
@@ -169,7 +169,8 @@ def main():
     import bench_pb2 as pb  # noqa: E402
     from google.protobuf import json_format  # noqa: E402
 
-    types = {"small": pb.SmallMessage, "medium": pb.MediumMessage, "large": pb.LargeMessage}
+    types = {"small": pb.SmallMessage, "medium": pb.MediumMessage, "large": pb.LargeMessage,
+             "nested": pb.Frame, "envelope": pb.Envelope}
     ref = {}
     ref_len = {}
     for ds in DATASETS:
